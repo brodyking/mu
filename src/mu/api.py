@@ -259,10 +259,20 @@ class Api:
         status: dict[int, tuple[Track, bool]] = {}
 
         with self.db.write() as conn:
+            affected = [
+                r["playlist_id"]
+                for r in conn.execute(
+                    f"SELECT DISTINCT playlist_id FROM playlist_tracks "
+                    f"WHERE track_id IN ({placeholders})",
+                    tids,
+                ).fetchall()
+            ]
             conn.execute(
                 f"DELETE FROM playlist_tracks WHERE track_id IN ({placeholders})",
                 tids,
             )
+            for pid in affected:
+                self._renumber_playlist(conn, pid)
             for tid in tids:
                 cur = conn.execute("DELETE FROM tracks WHERE id = ?", (tid,))
                 status[tid] = (tracks[tid], cur.rowcount > 0)
@@ -346,18 +356,7 @@ class Api:
                     (pid, *tids),
                 )
                 if cur.rowcount:  # only renumber if we removed something
-                    conn.execute(
-                        """
-                        UPDATE playlist_tracks
-                        SET position = (
-                            SELECT COUNT(*) FROM playlist_tracks p2
-                            WHERE p2.playlist_id = playlist_tracks.playlist_id
-                            AND p2.position < playlist_tracks.position
-                        )
-                        WHERE playlist_id = ?
-                        """,
-                        (pid,),
-                    )
+                    self._renumber_playlist(conn, pid)
         return self.get_playlists(playlists_term)
 
     def insert_into_playlist(
@@ -440,6 +439,22 @@ class Api:
                 )
                 status[pid] = (playlists[pid], cur.rowcount > 0)
         return status
+
+    @staticmethod
+    def _renumber_playlist(conn, playlist_id: int) -> None:
+        """Close gaps so a playlist's positions are contiguous from 0."""
+        conn.execute(
+            """
+            UPDATE playlist_tracks
+            SET position = (
+                SELECT COUNT(*) FROM playlist_tracks p2
+                WHERE p2.playlist_id = playlist_tracks.playlist_id
+                AND p2.position < playlist_tracks.position
+            )
+            WHERE playlist_id = ?
+            """,
+            (playlist_id,),
+        )
 
     def _get_playlist_tracks(self, playlist_id: int) -> list[Track]:
         """

@@ -156,11 +156,6 @@ def test_insert_into_empty_playlist(api, tracks, mix):
     assert track_ids(api) == [tracks[0]]
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="BUG: remove_tracks deletes playlist rows without renumbering, so "
-    "the leftover gap makes insert_into_playlist land in the wrong place",
-)
 def test_insert_at_end_after_a_track_was_removed_from_library(api, abc):
     api.remove_tracks(ids_term(abc[1]))  # playlist is now [0, 2]
     api.insert_into_playlist("title=Mix", ids_term(abc[3]), 2)  # 2 = the end
