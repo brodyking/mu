@@ -31,8 +31,10 @@ class Track:
         self.albumart: str = response["albumart"]
 
     def get_time_ms(self) -> int:
-        minutes, seconds = map(int, self.time.split(":"))
-        return (minutes * 60 * 1000) + (seconds * 1000)
+        seconds: int = 0
+        for part in self.time.split(":"):
+            seconds = seconds * 60 + int(part)
+        return seconds * 1000
 
     def get_dict(self) -> dict:
         return {

@@ -68,11 +68,6 @@ def test_track_get_time_ms(time, ms):
     assert Track(row(time=time)).get_time_ms() == ms
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="BUG: format_duration writes 'h:mm:ss' for long files, "
-    "but get_time_ms only understands 'm:ss'",
-)
 def test_track_get_time_ms_hour_long():
     assert Track(row(time="1:02:03")).get_time_ms() == 3_723_000
 
