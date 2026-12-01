@@ -124,7 +124,12 @@ const Navbar = () => {
           </a>
         </li>
 
-
+        <li class="nav-item">
+          <a class="nav-link" href="/playlists" id="navbar-playlists">
+            <i class="nav-icon bi bi-music-note-list"></i>
+            <span class="nav-link-text">playlists</span>
+          </a>
+        </li>
 
         <li class="nav-item mt-auto">
           <a class="nav-link" href="#" onclick="postLogout()">
@@ -233,6 +238,15 @@ const trackColgroup = `
     <col style="width: 90px">   <!-- date -->
   </colgroup>
 `;
+
+const playlistsColgroup = `
+  <colgroup>
+    <col style="width: 40px;"> <!-- id -->
+    <col style="width: 200px;"> <!-- title --->
+    <col style="width: 200px;"> <!-- desciption -->
+    <col style="width: 100px;"> <!-- tracks -->
+  </colgroup>
+`
 
 // Columns are filled in by renderAlbumsGrid() (5 on desktop, 2 on mobile)
 const albumColgroup = `<colgroup></colgroup>`
@@ -365,6 +379,124 @@ const QueueTable = () => {
   content.appendChild(table);
   return content;
 };
+
+const PlaylistsTable = () => {
+
+  const content = document.createElement("div"); // Parent element for search and table
+  content.className = "playlists-page";
+  const header = document.createElement("div"); // Header
+  header.classList = "border-bottom pb-1 pt-1 d-flex justify-content-between ps-2 pe-2"
+  const search = document.createElement("form"); // Search Box
+  const table = document.createElement("div"); // Table
+
+  // Header
+  header.innerHTML = `<span class="fw-bold">playlists</span> <span id='playlists-total-count'></span>`;
+
+  // Search
+  search.className = "search-form d-flex border-0 border-bottom border-light-gray"
+  search.innerHTML = `
+    <div class="p-2 pe-0"><i class="bi bi-search"></i></div>
+    <input type="text" name="term" autocomplete="off" id="playlists-table-search" class="form-control rounded-0 flex-grow-1 border-0 shadow-none" placeholder="Search playlists..." onfocus="this.select()"/>
+  `;
+  search.addEventListener('submit', async function(event) {
+    // Listens for search submit, fetches tracks and updates rows.
+    event.preventDefault();
+    const formData = new FormData(search);
+    const formDataEntries = Object.fromEntries(formData.entries());
+    const term = encodeURIComponent(formDataEntries.term)
+    route("/playlists", `?q=${term}`)
+    window.scrollTo(0, 0)
+  });
+
+  // Table
+  table.className = "playlists-table-wrapper clusterize";
+  table.innerHTML = `
+  <table class="table data-table mb-0">
+    ${playlistsColgroup}
+    <thead>
+      <tr>
+        <th>id</th>
+        <th>title</th>
+        <th>description</th>
+        <th>tracks</th>
+      </tr>
+    </thead>
+  </table>
+  <div id="scrollArea" class="clusterize-scroll">
+    <table class="table data-table" id="playlists-table">
+      ${playlistsColgroup}
+      <tbody id="contentArea">
+      </tbody>
+    </table>
+  </div>
+  `;
+  table.addEventListener("dblclick", (event) => {
+    const row = event.target.closest("tr[data-index]");
+    if (!row) return;
+    route("/playlist", `?id=${row.dataset.id}`);
+  });
+  content.appendChild(header);
+  content.appendChild(search);
+  content.appendChild(table);
+  return content;
+};
+
+const PlaylistTable = (headerText = "playlist") => {
+
+  const content = document.createElement("div"); // Parent element for search and table
+  content.className = "playlist-page";
+  const header = document.createElement("div"); // Header
+  header.classList = "border-bottom pb-1 pt-1 d-flex justify-content-between ps-2 pe-2"
+  const search = document.createElement("form"); // Search Box
+  const table = document.createElement("div"); // Table
+
+  // Header
+  header.innerHTML = `<span><span class="fw-bold" id='playlist-title'>${headerText}</span> <span id="playlist-desc"></span></span> <span id='playlist-total-count'></span>`;
+
+
+  // Table
+  table.className = "playlist-table-wrapper clusterize";
+  table.innerHTML = `
+  <table class="table data-table mb-0">
+    ${trackColgroup}
+    <thead>
+      <tr>
+        <th>id</th>
+        <th></th>
+        <th>title</th>
+        <th>artist</th>
+        <th>album</th>
+        <th>plays</th>
+        <th>time</th>
+        <th>dateadded</th>
+        <th>tracknumber</th>
+        <th>albumartist</th>
+        <th>discnumber</th>
+        <th>genre</th>
+        <th>date</th>
+      </tr>
+    </thead>
+  </table>
+  <div id="scrollArea" class="clusterize-scroll">
+    <table class="table data-table" id="playlist-table">
+      ${trackColgroup}
+      <tbody id="contentArea">
+      </tbody>
+    </table>
+  </div>
+  `;
+  table.addEventListener("dblclick", (event) => {
+    const row = event.target.closest("tr[data-index]");
+    if (!row) return;
+    playerCreateQueue(playlistView.ids, Number(row.dataset.index));
+    playerPlayCurrent();
+  });
+
+  content.appendChild(header);
+  content.appendChild(table);
+  return content;
+};
+
 
 const AlbumsTable = () => {
 

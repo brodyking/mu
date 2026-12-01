@@ -184,3 +184,22 @@ const getArtists = async (q) => {
     alert(`Invalid search query (${err})`)
   }
 }
+
+
+const getPlaylists = async (q) => {
+  if (q == undefined) {
+    console.error(`${q} is undefined`)
+    return
+  }
+  q = encodeURIComponent(q);
+  if (q.length !== 0 && q.indexOf("%3A") == -1 && q.indexOf("%3D") == -1) {
+    q = `title:"${q}",description:"${q}"`
+  }
+  try {
+    const response = await fetch(`/api/playlists?q=${q}`)
+    const data = await response.json()
+    return data;
+  } catch (err) {
+    alert(`Invalid search query (${err})`)
+  }
+}
