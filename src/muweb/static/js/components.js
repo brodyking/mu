@@ -431,13 +431,68 @@ const PlaylistsTable = () => {
   </div>
   `;
   table.addEventListener("dblclick", (event) => {
-    // const row = event.target.closest("tr[data-index]");
-    // if (!row) return;
-    // playerCreateQueue(tracksView.ids, Number(row.dataset.index));
-    // playerPlayCurrent();
+    const row = event.target.closest("tr[data-index]");
+    if (!row) return;
+    route("/playlist", `?id=${row.dataset.id}`);
   });
   content.appendChild(header);
   content.appendChild(search);
+  content.appendChild(table);
+  return content;
+};
+
+const PlaylistTable = (headerText = "playlist") => {
+
+  const content = document.createElement("div"); // Parent element for search and table
+  content.className = "playlist-page";
+  const header = document.createElement("div"); // Header
+  header.classList = "border-bottom pb-1 pt-1 d-flex justify-content-between ps-2 pe-2"
+  const search = document.createElement("form"); // Search Box
+  const table = document.createElement("div"); // Table
+
+  // Header
+  header.innerHTML = `<span><span class="fw-bold" id='playlist-title'>${headerText}</span> <span id="playlist-desc"></span></span> <span id='playlist-total-count'></span>`;
+
+
+  // Table
+  table.className = "playlist-table-wrapper clusterize";
+  table.innerHTML = `
+  <table class="table data-table mb-0">
+    ${trackColgroup}
+    <thead>
+      <tr>
+        <th>id</th>
+        <th></th>
+        <th>title</th>
+        <th>artist</th>
+        <th>album</th>
+        <th>plays</th>
+        <th>time</th>
+        <th>dateadded</th>
+        <th>tracknumber</th>
+        <th>albumartist</th>
+        <th>discnumber</th>
+        <th>genre</th>
+        <th>date</th>
+      </tr>
+    </thead>
+  </table>
+  <div id="scrollArea" class="clusterize-scroll">
+    <table class="table data-table" id="playlist-table">
+      ${trackColgroup}
+      <tbody id="contentArea">
+      </tbody>
+    </table>
+  </div>
+  `;
+  table.addEventListener("dblclick", (event) => {
+    const row = event.target.closest("tr[data-index]");
+    if (!row) return;
+    playerCreateQueue(playlistView.ids, Number(row.dataset.index));
+    playerPlayCurrent();
+  });
+
+  content.appendChild(header);
   content.appendChild(table);
   return content;
 };

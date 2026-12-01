@@ -109,6 +109,14 @@ const route = async (pathname, search) => {
       await hydratePlaylistsTable(params.get("q"))
       main.removeChild(document.getElementById("loading"))
       break;
+    // ===== Playlist tracks tab =====
+    case "/playlist":
+      changeWindowTitle("playlist")
+      main.replaceChildren(Loading("fetching playlist tracks..."))
+      main.appendChild(PlaylistTable())
+      await hydratePlaylistTable(params.get("id"))
+      main.removeChild(document.getElementById("loading"))
+      break;
     // ===== Error 404 =====
     default:
       changeWindowTitle("error 404")
