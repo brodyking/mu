@@ -5,6 +5,11 @@
  |_|
 */
 
+const playlistsView = {
+  ids: [],
+  clusterize: null,
+};
+
 const tracksView = {
   ids: [],
   clusterize: null,
@@ -190,6 +195,51 @@ const hydrateTracksTable = async (term, only_favorites = false) => {
   total.innerText = `${rows.length.toLocaleString('en-US')} results`;
 };
 
+const hydratePlaylistsTable = async (term) => {
+  const cell = (value) => {
+    const safe = escapeHtml(value);
+    return `<td title="${safe}">${safe}</td>`;
+  };
+
+  const generateRows = (data) =>
+    data.map((playlist, index) => `
+      <tr data-index="${index}" data-id="${escapeHtml(playlist.id)}">
+        ${cell(playlist.id)}
+        ${cell(playlist.title)}
+        ${cell(playlist.description)}
+        ${cell(playlist.tracks.length)}
+      </tr>`);
+
+  if (term === null) {
+    term = "";
+  }
+
+  const playlists = await getPlaylists(term)
+
+  const rows = playlists ?? [];
+
+  playlistsView.ids = rows.map((playlist) => playlist.id);
+
+  if (playlistsView.clusterize) {
+    playlistsView.clusterize.destroy(false);
+    playlistsView.clusterize = null;
+  }
+
+  playlistsView.clusterize = new Clusterize({
+    rows: generateRows(rows),
+    scrollId: "scrollArea",
+    contentId: "contentArea",
+  });
+
+  const search = document.getElementById("playlists-table-search");
+  if (search) {
+    search.value = term;
+  }
+  const total = document.getElementById("playlists-total-count")
+  total.innerText = `${rows.length.toLocaleString('en-US')} results`;
+};
+
+
 // Albums grid: 5 covers per row on desktop, 2 on mobile.
 // Keep this query in sync with the mobile breakpoint in styles.css.
 const albumsMobileQuery = window.matchMedia("(max-width: 991.98px)");
@@ -212,6 +262,8 @@ const generateAlbumRows = (albums, perRow) => {
   }
   return rowsOut;
 };
+
+
 
 // (Re)builds the grid from albumsView.albums at the current column count.
 const renderAlbumsGrid = () => {

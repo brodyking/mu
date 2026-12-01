@@ -41,7 +41,7 @@ const route = async (pathname, search) => {
 
   let main = document.getElementById("main")
 
-  const links = [document.getElementById("navbar-tracks"), document.getElementById("navbar-favorites"), document.getElementById("navbar-albums"), document.getElementById("navbar-artists")]
+  const links = [document.getElementById("navbar-tracks"), document.getElementById("navbar-favorites"), document.getElementById("navbar-albums"), document.getElementById("navbar-artists"), document.getElementById("navbar-playlists")]
   links.forEach((link) => {
     if (link) link.classList.remove("active")
   })
@@ -98,6 +98,15 @@ const route = async (pathname, search) => {
       main.replaceChildren(Loading("fetching artists..."))
       main.appendChild(ArtistsTable())
       await hydrateArtistsTable(params.get("q"))
+      main.removeChild(document.getElementById("loading"))
+      break;
+    // ===== Playlists tab ======
+    case "/playlists":
+      document.getElementById("navbar-playlists").classList.add("active")
+      changeWindowTitle("playlists")
+      main.replaceChildren(Loading("fetching playlists..."))
+      main.appendChild(PlaylistsTable());
+      await hydratePlaylistsTable(params.get("q"))
       main.removeChild(document.getElementById("loading"))
       break;
     // ===== Error 404 =====

@@ -13,7 +13,7 @@
     4. App layout
     5. Navigation
     6. Player bar
-    7. List pages (tracks, favorites, queue, albums)
+    7. List pages (tracks, favorites, queue, albums, playlists)
     8. Data tables
     9. Albums grid
 
@@ -486,7 +486,8 @@ body {
 .tracks-page,
 .queue-page,
 .albums-page,
-.artists-page {
+.artists-page,
+.playlists-page {
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -500,7 +501,8 @@ body {
 
 .tracks-table-wrapper,
 .albums-table-wrapper,
-.artists-table-wrapper {
+.artists-table-wrapper,
+.playlists-table-wrapper {
   display: flex;
   flex-direction: column;
   flex: 1 1 auto;
@@ -510,7 +512,8 @@ body {
 /* Header table stays put; only the list below it scrolls */
 .tracks-table-wrapper > .table,
 .artists-table-wraper > .table,
-.albums-table-wrapper > .table {
+.albums-table-wrapper > .table,
+.playlists-table-wrapper > .table{
   flex: 0 0 auto;
 }
 
@@ -526,7 +529,7 @@ body {
 
 
 /* ==========================================================================
-   8. Data tables (tracks, favorites, queue)
+   8. Data tables (tracks, favorites, queue, playlists)
    ========================================================================== */
 
 .table td {
@@ -549,6 +552,13 @@ body {
 }
 
 .tracks-table-wrapper thead th {
+  position: sticky;
+  top: 0;
+  background-color: var(--cui-body-bg, #fff);
+  z-index: 1;
+}
+
+.albums-table-wrapper thead th {
   position: sticky;
   top: 0;
   background-color: var(--cui-body-bg, #fff);
