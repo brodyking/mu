@@ -554,14 +554,11 @@ body {
   background-color: var(--cui-secondary-bg) !important;
 }
 
-.tracks-table-wrapper thead th {
-  position: sticky;
-  top: 0;
-  background-color: var(--cui-body-bg, #fff);
-  z-index: 1;
-}
-
-.albums-table-wrapper thead th {
+.tracks-table-wrapper thead th,
+.albums-table-wrapper thead th,
+.artists-table-wrapper thead th,
+.playlists-table-wrapper thead th,
+.playlist-table-wrapper thead th {
   position: sticky;
   top: 0;
   background-color: var(--cui-body-bg, #fff);
