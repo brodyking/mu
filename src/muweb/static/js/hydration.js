@@ -354,6 +354,7 @@ const hydrateArtistsTable = async (term) => {
 }
 
 const hydratePlaylistTable = async (id) => {
+  // returns the title of the current playlist so it can be set by router in the page title
   const cell = (value) => {
     const safe = escapeHtml(value);
     return `<td title="${safe}">${safe}</td>`;
@@ -400,5 +401,6 @@ const hydratePlaylistTable = async (id) => {
   title.innerText = playlist ? `${playlist.title}` : ''
   const description = document.getElementById("playlist-desc")
   description.innerText = playlist ? (playlist.description ? ` - ${playlist.description}` : '') : ''
+  return (playlist ? `${playlist.title} (playlist)` : `playlist`)
 };
 

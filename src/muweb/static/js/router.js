@@ -111,10 +111,11 @@ const route = async (pathname, search) => {
       break;
     // ===== Playlist tracks tab =====
     case "/playlist":
+      document.getElementById("navbar-playlists").classList.add("active")
       changeWindowTitle("playlist")
       main.replaceChildren(Loading("fetching playlist tracks..."))
       main.appendChild(PlaylistTable())
-      await hydratePlaylistTable(params.get("id"))
+      changeWindowTitle(await hydratePlaylistTable(params.get("id")))
       main.removeChild(document.getElementById("loading"))
       break;
     // ===== Error 404 =====
