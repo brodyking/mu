@@ -487,7 +487,8 @@ body {
 .queue-page,
 .albums-page,
 .artists-page,
-.playlists-page {
+.playlists-page,
+.playlist-page {
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -502,7 +503,8 @@ body {
 .tracks-table-wrapper,
 .albums-table-wrapper,
 .artists-table-wrapper,
-.playlists-table-wrapper {
+.playlists-table-wrapper,
+.playlist-table-wrapper {
   display: flex;
   flex-direction: column;
   flex: 1 1 auto;
@@ -513,7 +515,8 @@ body {
 .tracks-table-wrapper > .table,
 .artists-table-wraper > .table,
 .albums-table-wrapper > .table,
-.playlists-table-wrapper > .table{
+.playlists-table-wrapper > .table,
+.playlist-table-wrapper > .table{
   flex: 0 0 auto;
 }
 
