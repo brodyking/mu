@@ -378,7 +378,7 @@ const hydratePlaylistTable = async (id) => {
         ${cell(track.date)}
       </tr>`);
 
-  const playlist = (await getPlaylists(`id=${id}`))[0]
+  const playlist = (await getPlaylists(`id=${id}`) ?? [])[0];
   const tracks = playlist ? playlist.tracks : [];
   const rows = tracks ?? [];
 
