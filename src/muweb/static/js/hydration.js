@@ -5,6 +5,11 @@
  |_|
 */
 
+const playlistView = {
+  ids: [],
+  clusterize: null,
+};
+
 const playlistsView = {
   ids: [],
   clusterize: null,
@@ -347,3 +352,53 @@ const hydrateArtistsTable = async (term) => {
 
 
 }
+
+const hydratePlaylistTable = async (id) => {
+  const cell = (value) => {
+    const safe = escapeHtml(value);
+    return `<td title="${safe}">${safe}</td>`;
+  };
+
+  const generateRows = (data) =>
+    data.map((track, index) => `
+      <tr data-index="${index}" data-id="${escapeHtml(track.id)}">
+        ${cell(track.id)}
+        <td title="${track.favorite ? "Favorite" : "Not Favorited"}"><i class="text-primary bi bi-heart${track.favorite ? "-fill" : ""}"></i></td>
+        ${cell(track.title)}
+        ${cell(track.artist)}
+        ${cell(track.album)}
+        ${cell(track.plays)}
+        ${cell(track.time)}
+        ${cell(track.dateadded)}
+        ${cell(track.tracknumber)}
+        ${cell(track.albumartist)}
+        ${cell(track.discnumber)}
+        ${cell(track.genre)}
+        ${cell(track.date)}
+      </tr>`);
+
+  const playlist = (await getPlaylists(`id=${id}`))[0]
+  const tracks = playlist ? playlist.tracks : [];
+  const rows = tracks ?? [];
+
+  playlistView.ids = rows.map((track) => track.id);
+
+  if (playlistView.clusterize) {
+    playlistView.clusterize.destroy(false);
+    playlistView.clusterize = null;
+  }
+
+  playlistView.clusterize = new Clusterize({
+    rows: generateRows(rows),
+    scrollId: "scrollArea",
+    contentId: "contentArea",
+  });
+
+  const total = document.getElementById("playlist-total-count")
+  total.innerText = `${rows.length.toLocaleString('en-US')} results`;
+  const title = document.getElementById("playlist-title")
+  title.innerText = playlist ? `${playlist.title}` : ''
+  const description = document.getElementById("playlist-desc")
+  description.innerText = playlist ? (playlist.description ? ` - ${playlist.description}` : '') : ''
+};
+
