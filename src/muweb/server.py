@@ -161,12 +161,6 @@ def playlists(q: str | None = None):
     return [p.get_dict() for p in api.get_playlists(q).values()]
 
 
-@app.get("/api/playlists/{playlist_id}/")
-def playlist(playlist_id: int):
-    """Returns playlists from a mu search query"""
-    return [p.get_dict() for p in api._get_playlist_tracks(playlist_id)]
-
-
 @app.put("/api/tracks/{track_id}/increment_play")
 def increment_play(track_id: int):
     return api.increment_playcount_tracks(f"id={track_id}", 1)
