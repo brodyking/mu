@@ -1,33 +1,48 @@
+/*    _
+ | | | | mu
+ | |_| | (c) 2026 all rights reserved
+ | ._,_| https://github.com/brodyking/mu
+ |_|
+*/
+
+/*
+  Contents
+    1. State
+    2. Queue
+    3. Transport (play, pause, skip, seek)
+    4. Media session
+    5. Audio events
+
+  Owns the single <audio> element. UI updates are handed off to the
+  hydratePlayer* functions in hydration.js.
+*/
+
+
+/* ==========================================================================
+   1. State
+   ========================================================================== */
+
 const audio = new Audio();
 const playerState = {
   queue: Queue
 }
 audio.preload = "metadata";
 
+let playToken = 0;
+
+
+/* ==========================================================================
+   2. Queue
+   ========================================================================== */
+
 const playerCreateQueue = (ids, pos) => {
   playerState.queue = queueCreate(ids, pos)
 }
 
-const playerSetNavigatorMetadata = async () => {
-  navigator.mediaSession.metadata = new MediaMetadata({
-    title: track.title,
-    artist: track.artist,
-    album: track.album,
-    artwork: track.art_url ? [{ src: track.art_url }] : [{ src: "" }],
-  });
-  navigator.mediaSession.setActionHandler("nexttrack", () => { playerPlayNext() });
-  navigator.mediaSession.setActionHandler("previoustrack", () => { playerPlayPrevious() });
-}
 
-
-const playerScrubFromPlayerBar = (e) => {
-  const el = e.currentTarget;
-  const rect = el.getBoundingClientRect();
-  const clickX = e.clientX - rect.left;
-  const percentage = clickX / el.offsetWidth;
-  const clickedValue = percentage * el.max;
-  audio.currentTime = clickedValue * audio.duration;
-};
+/* ==========================================================================
+   3. Transport (play, pause, skip, seek)
+   ========================================================================== */
 
 const playerPause = () => {
   audio.pause();
@@ -36,8 +51,6 @@ const playerPause = () => {
 const playerResume = () => {
   audio.play();
 }
-
-let playToken = 0;
 
 const playerPlayCurrent = async () => {
   const myToken = ++playToken;
@@ -74,6 +87,36 @@ const playerPlayPrevious = async () => {
   playerPlayCurrent(playerState.queue)
 }
 
+const playerScrubFromPlayerBar = (e) => {
+  const el = e.currentTarget;
+  const rect = el.getBoundingClientRect();
+  const clickX = e.clientX - rect.left;
+  const percentage = clickX / el.offsetWidth;
+  const clickedValue = percentage * el.max;
+  audio.currentTime = clickedValue * audio.duration;
+};
+
+
+/* ==========================================================================
+   4. Media session
+   ========================================================================== */
+
+const playerSetNavigatorMetadata = async () => {
+  navigator.mediaSession.metadata = new MediaMetadata({
+    title: track.title,
+    artist: track.artist,
+    album: track.album,
+    artwork: track.art_url ? [{ src: track.art_url }] : [{ src: "" }],
+  });
+  navigator.mediaSession.setActionHandler("nexttrack", () => { playerPlayNext() });
+  navigator.mediaSession.setActionHandler("previoustrack", () => { playerPlayPrevious() });
+}
+
+
+/* ==========================================================================
+   5. Audio events
+   ========================================================================== */
+
 audio.addEventListener("ended", () => {
   putIncrementPlaycount(queueGetCurrent(playerState.queue))
   playerPlayNext();
@@ -85,7 +128,7 @@ audio.addEventListener("play", () => {
   hydratePlayerPausedState(paused = false)
 });
 
-// 3. Add the 'pause' event listener
+// Keep the play/pause button in sync
 audio.addEventListener("pause", () => {
   hydratePlayerPausedState(paused = true)
 });
@@ -121,4 +164,3 @@ audio.addEventListener('loadstart', () => {
   hydratePlayerMetadata();
   hydrateQueueTableIfActive();
 });
-
