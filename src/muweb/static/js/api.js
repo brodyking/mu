@@ -5,6 +5,25 @@
  |_|
 */
 
+/*
+  Contents
+    1. Stats
+    2. Tracks
+    3. Albums
+    4. Artists
+    5. Playlists
+    6. Auth
+
+  Thin wrappers around the /api endpoints in server.py.
+  Bare search terms are expanded into field queries; anything containing
+  ':' or '=' is passed through as-is.
+*/
+
+
+/* ==========================================================================
+   1. Stats
+   ========================================================================== */
+
 // Get overall status
 const getStats = async () => {
   try {
@@ -15,6 +34,11 @@ const getStats = async () => {
     alert(`Couldn't fetch stats ${err}`);
   }
 }
+
+
+/* ==========================================================================
+   2. Tracks
+   ========================================================================== */
 
 // Gets tracks
 const getTracks = async (q, order_by = null) => {
@@ -38,7 +62,6 @@ const getTracks = async (q, order_by = null) => {
     alert(`Invalid search query (${err})`)
   }
 }
-
 
 // Gets favorited tracks
 const getTracksFavorites = async (q) => {
@@ -94,23 +117,7 @@ const getTracksById = async (ids, batchSize = 500) => {
   }
 };
 
-const getAlbums = async (q) => {
-  if (q == undefined) {
-    console.error(`${q} is undefined`)
-    return
-  }
-  q = encodeURIComponent(q);
-  if (q.length !== 0 && q.indexOf("%3A") == -1 && q.indexOf("%3D") == -1) {
-    q = `album:${q},albumartist:${q}`
-  }
-  try {
-    const response = await fetch(`/api/albums?q=${q}`)
-    const data = await response.json()
-    return data;
-  } catch (err) {
-    alert(`Invalid search query (${err})`)
-  }
-}
+/* --- Track actions --- */
 
 // Favorite track
 const putFavorite = async (id) => {
@@ -161,12 +168,37 @@ const putIncrementPlaycount = async (id) => {
     console.error("Error during PUT request:", error)
   }
 }
-// logout
-const postLogout = async () => {
-  await fetch("/api/auth/logout", { method: "POST" });
-  window.location.href = window.location.pathname + '?t=' + Date.now() + window.location.hash;
+
+
+/* ==========================================================================
+   3. Albums
+   ========================================================================== */
+
+// Gets albums
+const getAlbums = async (q) => {
+  if (q == undefined) {
+    console.error(`${q} is undefined`)
+    return
+  }
+  q = encodeURIComponent(q);
+  if (q.length !== 0 && q.indexOf("%3A") == -1 && q.indexOf("%3D") == -1) {
+    q = `album:${q},albumartist:${q}`
+  }
+  try {
+    const response = await fetch(`/api/albums?q=${q}`)
+    const data = await response.json()
+    return data;
+  } catch (err) {
+    alert(`Invalid search query (${err})`)
+  }
 }
 
+
+/* ==========================================================================
+   4. Artists
+   ========================================================================== */
+
+// Gets artists
 const getArtists = async (q) => {
   if (q == undefined) {
     console.error(`${q} is undefined`)
@@ -186,6 +218,11 @@ const getArtists = async (q) => {
 }
 
 
+/* ==========================================================================
+   5. Playlists
+   ========================================================================== */
+
+// Gets playlists
 const getPlaylists = async (q) => {
   if (q == undefined) {
     console.error(`${q} is undefined`)
@@ -202,4 +239,15 @@ const getPlaylists = async (q) => {
   } catch (err) {
     alert(`Invalid search query (${err})`)
   }
+}
+
+
+/* ==========================================================================
+   6. Auth
+   ========================================================================== */
+
+// logout
+const postLogout = async () => {
+  await fetch("/api/auth/logout", { method: "POST" });
+  window.location.href = window.location.pathname + '?t=' + Date.now() + window.location.hash;
 }

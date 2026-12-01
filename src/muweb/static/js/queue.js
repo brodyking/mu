@@ -1,3 +1,26 @@
+/*    _
+ | | | | mu
+ | |_| | (c) 2026 all rights reserved
+ | ._,_| https://github.com/brodyking/mu
+ |_|
+*/
+
+/*
+  Contents
+    1. Queue model
+    2. Moving through the queue
+    3. Reading the queue
+    4. Editing the queue
+
+  Queues are plain { ids, pos } objects. Every function returns a new
+  queue instead of mutating the one passed in.
+*/
+
+
+/* ==========================================================================
+   1. Queue model
+   ========================================================================== */
+
 const Queue = {
   ids: [],
   pos: 0,
@@ -8,6 +31,11 @@ const queueCreate = (ids = [], pos = 0) => ({
   ids,
   pos,
 });
+
+
+/* ==========================================================================
+   2. Moving through the queue
+   ========================================================================== */
 
 const queueIndexInBounds = (queue, index) =>
   index >= 0 && index < queue.ids.length;
@@ -33,6 +61,11 @@ const queueJumpTo = (queue, index) => {
   return { ...queue };
 };
 
+
+/* ==========================================================================
+   3. Reading the queue
+   ========================================================================== */
+
 const queueGetCurrent = (queue) => {
   return queueIndexInBounds(queue, queue.pos) ? queue.ids[queue.pos] : null;
 };
@@ -44,6 +77,11 @@ const queueGetUpcoming = (queue) => {
 const queueGetPast = (queue) => {
   return queue.ids.slice(0, queue.pos);
 };
+
+
+/* ==========================================================================
+   4. Editing the queue
+   ========================================================================== */
 
 const queueInsert = (queue, id, pos) => {
   if (queueIndexInBounds(queue, pos)) {
@@ -57,4 +95,3 @@ const queueInsert = (queue, id, pos) => {
 const queueAppend = (queue, id) => {
   return { ...queue, ids: [...queue.ids, id] };
 };
-

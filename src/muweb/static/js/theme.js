@@ -5,6 +5,10 @@
  |_|
 */
 
+/*
+  Applies the OS light/dark preference to CoreUI before first paint.
+  Also loaded by login.html, so it's listed in PUBLIC_PATHS in server.py.
+*/
 (() => {
   theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
   document.documentElement.setAttribute('data-coreui-theme', theme)

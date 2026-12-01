@@ -5,6 +5,22 @@
  |_|
 */
 
+/*
+  Contents
+    1. App shell rendering
+    2. Routing
+    3. Link + history interception
+    4. Boot
+
+  Loaded after every other script: it renders the shell and runs the
+  first route() as soon as it executes.
+*/
+
+
+/* ==========================================================================
+   1. App shell rendering
+   ========================================================================== */
+
 // Adds navbar to the dom
 const renderNavbar = () => {
   let nav = document.getElementById("nav");
@@ -24,6 +40,11 @@ const changeWindowTitle = (title = "") => {
     document.title = `muweb`
   }
 }
+
+
+/* ==========================================================================
+   2. Routing
+   ========================================================================== */
 
 // Main routing function. Routes + Hydrates
 const route = async (pathname, search) => {
@@ -126,6 +147,11 @@ const route = async (pathname, search) => {
   }
 }
 
+
+/* ==========================================================================
+   3. Link + history interception
+   ========================================================================== */
+
 // Intercept <a href="" data-external>, hands off to router.
 document.addEventListener('click', function(event) {
   event.preventDefault()
@@ -146,7 +172,11 @@ window.addEventListener('popstate', function(event) {
   route(event.pathname)
 });
 
+
+/* ==========================================================================
+   4. Boot
+   ========================================================================== */
+
 renderNavbar()
 renderPlayerBar()
 route()
-

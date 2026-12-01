@@ -5,6 +5,84 @@
  |_|
 */
 
+/*
+  Contents
+    1. App shell (navbar, player bar)
+    2. Status screens (loading, 404)
+    3. Homepage
+    4. Table column groups
+    5. Tracks + favorites page
+    6. Queue page
+    7. Albums page
+    8. Artists page
+    9. Playlists page
+   10. Playlist page
+
+  Components build and return DOM elements with empty placeholders.
+  Data is filled in afterwards by the matching hydrate* function in
+  hydration.js.
+*/
+
+
+/* ==========================================================================
+   1. App shell (navbar, player bar)
+   ========================================================================== */
+
+const Navbar = () => {
+  const element = document.createElement("div");
+  element.innerHTML = `
+    <div class="sidebar sidebar-fixed border-end">
+      <div class="sidebar-header">
+        <div class="sidebar-brand">
+          <a class="nav-item fs-2 text-secondary text-decoration-none" href="/">µ</a>
+        </div>
+      </div>
+      <ul class="sidebar-nav">
+        <li class="nav-item">
+          <a class="nav-link" href="/tracks" id="navbar-tracks">
+            <i class="nav-icon bi bi-music-note"></i>
+            <span class="nav-link-text">tracks</span>
+          </a>
+        </li>
+
+        <li class="nav-item">
+          <a class="nav-link" href="/favorites" id="navbar-favorites">
+            <i class="nav-icon bi bi-heart-fill"></i>
+            <span class="nav-link-text">favorites</span>
+          </a>
+        </li>
+
+        <li class="nav-item">
+          <a class="nav-link" href="/albums" id="navbar-albums">
+            <i class="nav-icon bi bi-vinyl-fill"></i>
+            <span class="nav-link-text">albums</span>
+          </a>
+        </li>
+
+        <li class="nav-item">
+          <a class="nav-link" href="/artists" id="navbar-artists">
+            <i class="nav-icon bi bi-person-workspace"></i>
+            <span class="nav-link-text">artists</span>
+          </a>
+        </li>
+
+        <li class="nav-item">
+          <a class="nav-link" href="/playlists" id="navbar-playlists">
+            <i class="nav-icon bi bi-music-note-list"></i>
+            <span class="nav-link-text">playlists</span>
+          </a>
+        </li>
+
+        <li class="nav-item mt-auto">
+          <a class="nav-link" href="#" onclick="postLogout()">
+            <i class="nav-icon bi bi-door-open"></i>
+            <span class="nav-link-text">logout</span>
+          </a>
+        </li>
+      </ul>
+    </div>`
+  return element;
+}
 
 const PlayerBar = () => {
   const bar = document.createElement("div");
@@ -86,61 +164,10 @@ const PlayerBar = () => {
   return bar
 }
 
-const Navbar = () => {
-  const element = document.createElement("div");
-  element.innerHTML = `
-    <div class="sidebar sidebar-fixed border-end">
-      <div class="sidebar-header">
-        <div class="sidebar-brand">
-          <a class="nav-item fs-2 text-secondary text-decoration-none" href="/">µ</a>
-        </div>
-      </div>
-      <ul class="sidebar-nav">
-        <li class="nav-item">
-          <a class="nav-link" href="/tracks" id="navbar-tracks">
-            <i class="nav-icon bi bi-music-note"></i>
-            <span class="nav-link-text">tracks</span>
-          </a>
-        </li>
 
-        <li class="nav-item">
-          <a class="nav-link" href="/favorites" id="navbar-favorites">
-            <i class="nav-icon bi bi-heart-fill"></i>
-            <span class="nav-link-text">favorites</span>
-          </a>
-        </li>
-
-        <li class="nav-item">
-          <a class="nav-link" href="/albums" id="navbar-albums">
-            <i class="nav-icon bi bi-vinyl-fill"></i>
-            <span class="nav-link-text">albums</span>
-          </a>
-        </li>
-
-        <li class="nav-item">
-          <a class="nav-link" href="/artists" id="navbar-artists">
-            <i class="nav-icon bi bi-person-workspace"></i>
-            <span class="nav-link-text">artists</span>
-          </a>
-        </li>
-
-        <li class="nav-item">
-          <a class="nav-link" href="/playlists" id="navbar-playlists">
-            <i class="nav-icon bi bi-music-note-list"></i>
-            <span class="nav-link-text">playlists</span>
-          </a>
-        </li>
-
-        <li class="nav-item mt-auto">
-          <a class="nav-link" href="#" onclick="postLogout()">
-            <i class="nav-icon bi bi-door-open"></i>
-            <span class="nav-link-text">logout</span>
-          </a>
-        </li>
-      </ul>
-    </div>`
-  return element;
-}
+/* ==========================================================================
+   2. Status screens (loading, 404)
+   ========================================================================== */
 
 const Loading = (info = "loading...") => {
   const content = document.createElement("div");
@@ -160,6 +187,23 @@ const Loading = (info = "loading...") => {
   `;
   return content
 }
+
+const Error404 = () => {
+  const content = document.createElement("div");
+  content.className = "text-center d-flex flex-column justify-content-center align-items-center h-100";
+  content.innerHTML = `
+    <div class="text-center d-flex flex-column justify-content-center align-items-center h-100">
+      <h1 class='mt-5 align-self-center fs-1'>Error 404</h1>
+      <p class='mt-3 fs-5'>Page not found.</p>
+    </div>
+  `;
+  return content;
+};
+
+
+/* ==========================================================================
+   3. Homepage
+   ========================================================================== */
 
 const Homepage = () => {
   const content = document.createElement("div");
@@ -202,24 +246,10 @@ const Homepage = () => {
   return content;
 };
 
-const Error404 = () => {
-  const content = document.createElement("div");
-  content.className = "text-center d-flex flex-column justify-content-center align-items-center h-100";
-  content.innerHTML = `
-    <div class="text-center d-flex flex-column justify-content-center align-items-center h-100">
-      <h1 class='mt-5 align-self-center fs-1'>Error 404</h1>
-      <p class='mt-3 fs-5'>Page not found.</p>
-    </div>
-  `;
-  return content;
-};
 
-const artistColgroup = `
-  <colgroup>
-    <col style="width: 100px;">
-    <col style="width: 60px;">
-  </colgroup>
-`
+/* ==========================================================================
+   4. Table column groups
+   ========================================================================== */
 
 const trackColgroup = `
   <colgroup>
@@ -239,6 +269,13 @@ const trackColgroup = `
   </colgroup>
 `;
 
+const artistColgroup = `
+  <colgroup>
+    <col style="width: 100px;">
+    <col style="width: 60px;">
+  </colgroup>
+`
+
 const playlistsColgroup = `
   <colgroup>
     <col style="width: 40px;"> <!-- id -->
@@ -250,6 +287,11 @@ const playlistsColgroup = `
 
 // Columns are filled in by renderAlbumsGrid() (5 on desktop, 2 on mobile)
 const albumColgroup = `<colgroup></colgroup>`
+
+
+/* ==========================================================================
+   5. Tracks + favorites page
+   ========================================================================== */
 
 const TracksTable = (onlyFavorites = false, headerText = "tracks") => {
 
@@ -327,6 +369,11 @@ const TracksTable = (onlyFavorites = false, headerText = "tracks") => {
   return content;
 };
 
+
+/* ==========================================================================
+   6. Queue page
+   ========================================================================== */
+
 const QueueTable = () => {
 
   const content = document.createElement("div"); // Parent element for search and table
@@ -380,123 +427,10 @@ const QueueTable = () => {
   return content;
 };
 
-const PlaylistsTable = () => {
 
-  const content = document.createElement("div"); // Parent element for search and table
-  content.className = "playlists-page";
-  const header = document.createElement("div"); // Header
-  header.classList = "border-bottom pb-1 pt-1 d-flex justify-content-between ps-2 pe-2"
-  const search = document.createElement("form"); // Search Box
-  const table = document.createElement("div"); // Table
-
-  // Header
-  header.innerHTML = `<span class="fw-bold">playlists</span> <span id='playlists-total-count'></span>`;
-
-  // Search
-  search.className = "search-form d-flex border-0 border-bottom border-light-gray"
-  search.innerHTML = `
-    <div class="p-2 pe-0"><i class="bi bi-search"></i></div>
-    <input type="text" name="term" autocomplete="off" id="playlists-table-search" class="form-control rounded-0 flex-grow-1 border-0 shadow-none" placeholder="Search playlists..." onfocus="this.select()"/>
-  `;
-  search.addEventListener('submit', async function(event) {
-    // Listens for search submit, fetches tracks and updates rows.
-    event.preventDefault();
-    const formData = new FormData(search);
-    const formDataEntries = Object.fromEntries(formData.entries());
-    const term = encodeURIComponent(formDataEntries.term)
-    route("/playlists", `?q=${term}`)
-    window.scrollTo(0, 0)
-  });
-
-  // Table
-  table.className = "playlists-table-wrapper clusterize";
-  table.innerHTML = `
-  <table class="table data-table mb-0">
-    ${playlistsColgroup}
-    <thead>
-      <tr>
-        <th>id</th>
-        <th>title</th>
-        <th>description</th>
-        <th>tracks</th>
-      </tr>
-    </thead>
-  </table>
-  <div id="scrollArea" class="clusterize-scroll">
-    <table class="table data-table" id="playlists-table">
-      ${playlistsColgroup}
-      <tbody id="contentArea">
-      </tbody>
-    </table>
-  </div>
-  `;
-  table.addEventListener("dblclick", (event) => {
-    const row = event.target.closest("tr[data-index]");
-    if (!row) return;
-    route("/playlist", `?id=${row.dataset.id}`);
-  });
-  content.appendChild(header);
-  content.appendChild(search);
-  content.appendChild(table);
-  return content;
-};
-
-const PlaylistTable = (headerText = "playlist") => {
-
-  const content = document.createElement("div"); // Parent element for search and table
-  content.className = "playlist-page";
-  const header = document.createElement("div"); // Header
-  header.classList = "border-bottom pb-1 pt-1 d-flex justify-content-between ps-2 pe-2"
-  const search = document.createElement("form"); // Search Box
-  const table = document.createElement("div"); // Table
-
-  // Header
-  header.innerHTML = `<span><span class="fw-bold" id='playlist-title'>${headerText}</span> <span id="playlist-desc"></span></span> <span id='playlist-total-count'></span>`;
-
-
-  // Table
-  table.className = "playlist-table-wrapper clusterize";
-  table.innerHTML = `
-  <table class="table data-table mb-0">
-    ${trackColgroup}
-    <thead>
-      <tr>
-        <th>id</th>
-        <th></th>
-        <th>title</th>
-        <th>artist</th>
-        <th>album</th>
-        <th>plays</th>
-        <th>time</th>
-        <th>dateadded</th>
-        <th>tracknumber</th>
-        <th>albumartist</th>
-        <th>discnumber</th>
-        <th>genre</th>
-        <th>date</th>
-      </tr>
-    </thead>
-  </table>
-  <div id="scrollArea" class="clusterize-scroll">
-    <table class="table data-table" id="playlist-table">
-      ${trackColgroup}
-      <tbody id="contentArea">
-      </tbody>
-    </table>
-  </div>
-  `;
-  table.addEventListener("dblclick", (event) => {
-    const row = event.target.closest("tr[data-index]");
-    if (!row) return;
-    playerCreateQueue(playlistView.ids, Number(row.dataset.index));
-    playerPlayCurrent();
-  });
-
-  content.appendChild(header);
-  content.appendChild(table);
-  return content;
-};
-
+/* ==========================================================================
+   7. Albums page
+   ========================================================================== */
 
 const AlbumsTable = () => {
 
@@ -543,6 +477,11 @@ const AlbumsTable = () => {
   content.appendChild(table);
   return content;
 };
+
+
+/* ==========================================================================
+   8. Artists page
+   ========================================================================== */
 
 const ArtistsTable = () => {
 
@@ -606,3 +545,128 @@ const ArtistsTable = () => {
 };
 
 
+/* ==========================================================================
+   9. Playlists page
+   ========================================================================== */
+
+const PlaylistsTable = () => {
+
+  const content = document.createElement("div"); // Parent element for search and table
+  content.className = "playlists-page";
+  const header = document.createElement("div"); // Header
+  header.classList = "border-bottom pb-1 pt-1 d-flex justify-content-between ps-2 pe-2"
+  const search = document.createElement("form"); // Search Box
+  const table = document.createElement("div"); // Table
+
+  // Header
+  header.innerHTML = `<span class="fw-bold">playlists</span> <span id='playlists-total-count'></span>`;
+
+  // Search
+  search.className = "search-form d-flex border-0 border-bottom border-light-gray"
+  search.innerHTML = `
+    <div class="p-2 pe-0"><i class="bi bi-search"></i></div>
+    <input type="text" name="term" autocomplete="off" id="playlists-table-search" class="form-control rounded-0 flex-grow-1 border-0 shadow-none" placeholder="Search playlists..." onfocus="this.select()"/>
+  `;
+  search.addEventListener('submit', async function(event) {
+    // Listens for search submit, fetches tracks and updates rows.
+    event.preventDefault();
+    const formData = new FormData(search);
+    const formDataEntries = Object.fromEntries(formData.entries());
+    const term = encodeURIComponent(formDataEntries.term)
+    route("/playlists", `?q=${term}`)
+    window.scrollTo(0, 0)
+  });
+
+  // Table
+  table.className = "playlists-table-wrapper clusterize";
+  table.innerHTML = `
+  <table class="table data-table mb-0">
+    ${playlistsColgroup}
+    <thead>
+      <tr>
+        <th>id</th>
+        <th>title</th>
+        <th>description</th>
+        <th>tracks</th>
+      </tr>
+    </thead>
+  </table>
+  <div id="scrollArea" class="clusterize-scroll">
+    <table class="table data-table" id="playlists-table">
+      ${playlistsColgroup}
+      <tbody id="contentArea">
+      </tbody>
+    </table>
+  </div>
+  `;
+  table.addEventListener("dblclick", (event) => {
+    const row = event.target.closest("tr[data-index]");
+    if (!row) return;
+    route("/playlist", `?id=${row.dataset.id}`);
+  });
+  content.appendChild(header);
+  content.appendChild(search);
+  content.appendChild(table);
+  return content;
+};
+
+
+/* ==========================================================================
+   10. Playlist page
+   ========================================================================== */
+
+const PlaylistTable = (headerText = "playlist") => {
+
+  const content = document.createElement("div"); // Parent element for search and table
+  content.className = "playlist-page";
+  const header = document.createElement("div"); // Header
+  header.classList = "border-bottom pb-1 pt-1 d-flex justify-content-between ps-2 pe-2"
+  const search = document.createElement("form"); // Search Box
+  const table = document.createElement("div"); // Table
+
+  // Header
+  header.innerHTML = `<span><span class="fw-bold" id='playlist-title'>${headerText}</span> <span id="playlist-desc"></span></span> <span id='playlist-total-count'></span>`;
+
+
+  // Table
+  table.className = "playlist-table-wrapper clusterize";
+  table.innerHTML = `
+  <table class="table data-table mb-0">
+    ${trackColgroup}
+    <thead>
+      <tr>
+        <th>id</th>
+        <th></th>
+        <th>title</th>
+        <th>artist</th>
+        <th>album</th>
+        <th>plays</th>
+        <th>time</th>
+        <th>dateadded</th>
+        <th>tracknumber</th>
+        <th>albumartist</th>
+        <th>discnumber</th>
+        <th>genre</th>
+        <th>date</th>
+      </tr>
+    </thead>
+  </table>
+  <div id="scrollArea" class="clusterize-scroll">
+    <table class="table data-table" id="playlist-table">
+      ${trackColgroup}
+      <tbody id="contentArea">
+      </tbody>
+    </table>
+  </div>
+  `;
+  table.addEventListener("dblclick", (event) => {
+    const row = event.target.closest("tr[data-index]");
+    if (!row) return;
+    playerCreateQueue(playlistView.ids, Number(row.dataset.index));
+    playerPlayCurrent();
+  });
+
+  content.appendChild(header);
+  content.appendChild(table);
+  return content;
+};
