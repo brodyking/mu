@@ -225,7 +225,7 @@ The above query would return all tracks by *Pink Floyd* and all tracks by *David
 
 ```python
 # This will cause an error
-'title=Sexy & Candy'
+'title=Sex & Candy'
 # This will run successfully
 'title="Sex & Candy"'
 ```
@@ -495,7 +495,7 @@ a = Api()
 pink_floyd = a.get_tracks("artist=Pink Floyd")
 anything_pink = a.get_tracks("artist:Pink")
 dsotm = a.get_tracks("artist=Pink Floyd&album=The Dark Side Of The Moon")
-either = a.get_tracks("artist=Pink Floyd+artist=David Gilmour")
+either = a.get_tracks("artist=Pink Floyd,artist=David Gilmour")
 
 # terms filter the underlying tracks, so they work on albums and artists too
 floyd_albums = a.get_albums("artist:Pink Floyd")
@@ -512,16 +512,16 @@ except ValueError as e:
   print(f"Bad query: {e}")
 ```
 
-The four failure modes are as followed:
+The four failure modes are as follows:
 
 | Query | Error |
 | ----- | ----- |
-| `"artist"` | Filter is missing a prefix (needs `:` or `=`) |
-| `"artist="` | Filter has no value. |
-| `"bogus=x"` | Unknown of empty search field. |
-| `"title=Track: One"` | Unknown of empty search field. |
+| `"artist"` | `Missing =/: from filter.` |
+| `"artist="` | `Value is empty` |
+| `"bogus=x"` | `Invalid column.` |
+| `"title=Sex & Candy"` | `Invalid column.` |
 
-Pay attention to the last one, as the parser splits on the `:` before `=`, so a value containing a colon is misread as a column name. To escape it, use double quotes around the value.
+Pay attention to the last one. `&` and `,` split a query into filters, so an unquoted value containing either one is cut in half, and the leftover part (` Candy`) is read as a column name. To escape it, wrap the value in double quotes: `title="Sex & Candy"`.
 
 ### Importing and Scanning
 
@@ -552,7 +552,7 @@ from mu.api import Api
 
 a = Api()
 
-a.favorite_track("id=1") # toggles favorite status
+a.favorite_tracks("id=1") # toggles favorite status
 a.increment_playcount_tracks("id=1",1) # increases playcount by 1
 ```
 
@@ -560,4 +560,10 @@ These return the new versions of the items updated, so you can verify changes or
 
 ### There's more
 
-This has barely scratched the surface on what µ can do. The best way to learn about its functionality is to look at the [API's source code itself](./src/mu/api.py). It's only about 600 lines and is self documenting.
+This has barely scratched the surface on what µ can do. Every public class and method has a docstring, so `help(Api)` in a Python shell or the hover popup in your editor will tell you what it takes and returns.
+
+The full API reference is in [docs/](./docs/), with one page per module. It's generated from the docstrings with [pydoc-markdown](https://github.com/NiklasRosenstein/pydoc-markdown), so after changing a docstring, regenerate it with:
+
+```bash
+sh docs/build.sh
+```

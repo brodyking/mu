@@ -1,10 +1,18 @@
-"""
- _   _
-| | | | mu
-| |_| | (c) 2026 all rights reserved
-| ._,_| https://github.com/brodyking/mu
-|_|
+#  _   _
+# | | | | mu
+# | |_| | (c) 2026 all rights reserved
+# | ._,_| https://github.com/brodyking/mu
+# |_|
 
+"""
+The public interface to a µ library.
+
+`Api` is the class you work with. It wraps a `mu.database.Database` and turns
+µ query terms into SQL, so you can search, sort, import, favorite and build
+playlists without writing any SQL yourself. The `mu` CLI, `mutui` and `muweb`
+are all thin layers over this class.
+
+See the `mu` overview for the query syntax and a quick-start example.
 """
 
 from collections.abc import Iterator
@@ -17,20 +25,79 @@ from mu.models import Album, Artist, Playlist, Track
 
 
 class Api:
+    """
+    A handle on one µ library.
+
+    Creating an `Api` opens the library's database, creating the folders and
+    tables on first use, and every method then works against that library.
+    Reads return dictionaries keyed by id. Methods that change the library
+    return the updated objects. Methods that take a `*_term` argument accept µ
+    query syntax, which is described in the `mu` overview, and raise
+    `ValueError` if the term is malformed.
+
+    For example:
+
+    ```python
+    from mu.api import Api
+
+    api = Api()
+    for track in api.get_tracks("favorite=1").values():
+        print(track.title)
+    ```
+    """
+
+    db: Database
+    """The underlying database, for when you need raw SQL."""
+
     def __init__(
         self,
         db_path: Path | None = None,
         source_path: Path | None = None,
         albumart_path: Path | None = None,
     ):
+        """
+        Open a library, creating it if it doesn't exist yet.
 
+        Args:
+            db_path: The SQLite database file. Defaults to `~/Music/mu/mu.db`.
+            source_path: The folder that holds your MP3s. Defaults to
+                `~/Music/mu/source/`.
+            albumart_path: The folder that holds extracted cover art. Defaults
+                to `~/Music/mu/albumart/`.
+
+        Raises:
+            ValueError: If the database was made by an incompatible version of
+                µ.
+            RuntimeError: If the system's SQLite is older than 3.35.
+        """
         self.db = Database(db_path, source_path, albumart_path)
 
     def scan_source_folder(self, batch_size: int = 100) -> Iterator[dict]:
         """
-        Rescans source_path and upserts every MP3 found. Files already in the
-        library are updated; new files that duplicate an existing track are
-        skipped. Yields one progress dict per file, after it has been committed.
+        Re-read every MP3 in the source folder and bring the library up to date.
+
+        Run this after you edit tags in another program or drop files into the
+        source folder by hand. Files already in the library get their metadata
+        refreshed. New files are added unless they duplicate an existing track,
+        meaning the same title, artist and album (ignoring case). Play counts and
+        favorites are kept.
+
+        Nothing happens until you iterate over the result. Writes are committed
+        in batches, so records arrive in groups of up to `batch_size`.
+
+        Args:
+            batch_size: How many files to commit per database transaction.
+
+        Yields:
+            One progress record per file, after its batch has been committed.
+                The record has these keys:
+
+                - `ok` (bool): False if the file couldn't be read or saved.
+                - `count` (int): this file's position, starting at 1.
+                - `total` (int): the number of files being processed.
+                - `filename` (str): the file's name.
+                - `error` (str | None): what went wrong, if `ok` is False.
+                - `skipped` (bool): True if the file was a duplicate.
         """
         files = sorted(
             p
@@ -39,11 +106,35 @@ class Api:
         )
         yield from self._ingest(files, batch_size)
 
-    def import_media(self, path, batch_size: int = 10) -> Iterator[dict]:
+    def import_media(self, path: str | Path, batch_size: int = 10) -> Iterator[dict]:
         """
-        Copies media from the path into the source folder, then upserts to
-        the database. Tracks already in the library are skipped and never
-        copied. Yields one progress dict per file.
+        Copy MP3s into the library and add them to the database.
+
+        Files are copied into the source folder under `Artist/Album/`, so the
+        originals are left where they are. A file that duplicates a track
+        already in the library, meaning the same title, artist and album, is
+        skipped and never copied. Like `scan_source_folder`, this does nothing
+        until you iterate over it.
+
+        For example:
+
+        ```python
+        for result in api.import_media("/Volumes/USB/Music"):
+            if not result["ok"]:
+                print(f"{result['filename']}: {result['error']}")
+        ```
+
+        Args:
+            path: An MP3 file, or a folder that is searched recursively for
+                MP3s. Other file types are ignored. `~` is not expanded, so use
+                `Path.expanduser()` first if you need it.
+            batch_size: How many files to commit per database transaction.
+
+        Yields:
+            One progress record per file, with the same keys as
+                `scan_source_folder`. If `path` is neither a folder nor an MP3,
+                nothing is yielded.
+
         """
         path = Path(path).resolve()
 
@@ -80,7 +171,28 @@ class Api:
         only_favorited: bool = False,
     ) -> dict[int, Track]:
         """
-        Returns a dict of tracks with the trackid as the key
+        Find tracks, optionally filtered and sorted.
+
+        With no arguments this returns the whole library, sorted by artist,
+        then album, disc and track number.
+
+        Args:
+            tracks_term: A track query such as `"artist=Pink Floyd"`. Leave it
+                out to get every track.
+            order_by: A track column to sort by, such as `"plays"`, `"title"`
+                or `"date"`. Numbers sort numerically and text ignores
+                case. Missing values always come last. The values `"cancel"`,
+                `"shuffle"` and `"reset"` are sort menu commands in `mutui`, not
+                columns, and raise `ValueError` here.
+            descending: Reverse the sort order. Has no effect without
+                `order_by`.
+            only_favorited: Only return favorited tracks.
+
+        Returns:
+            Matching tracks keyed by id, in sorted order.
+
+        Raises:
+            ValueError: If the term is malformed or `order_by` isn't a column.
         """
         ordering = self._build_sql_order(
             order_by, descending
@@ -101,9 +213,18 @@ class Api:
 
     def get_tracks_by_ids(self, ids: list[int]) -> dict[int, Track]:
         """
-        Returns the requested tracks keyed by id, batched with IN (...) so an
-        arbitrarily long id list can't overflow SQLite's expression-depth or
-        parameter limits. Order is not guaranteed — the caller reorders if needed.
+        Fetch tracks by id.
+
+        This is faster than building a long `id=1,id=2,...` term, and it works
+        with any number of ids. It's useful for restoring a saved queue.
+
+        Args:
+            ids: Track ids. Duplicates are fine, and ids that don't exist are
+                ignored.
+
+        Returns:
+            The tracks that were found, keyed by id. The order is not
+                guaranteed, so reorder them yourself if it matters.
         """
         result: dict[int, Track] = {}
         unique = list(dict.fromkeys(ids))
@@ -121,8 +242,23 @@ class Api:
 
     def get_albums(self, tracks_term: str | None = None) -> dict[tuple, Album]:
         """
-        Returns every album mapped to its tracks.
-        Optional `term` filters tracks using the same prefix syntax as list_tracks.
+        Group tracks into albums.
+
+        An album is every track that shares an album artist and an album
+        title. Tracks missing either tag are left out. Within an album, tracks
+        are sorted by disc and track number.
+
+        Args:
+            tracks_term: A track query. Albums are built from the matching
+                tracks only, so `"genre=Jazz"` gives you just the jazz tracks
+                of each album that has any.
+
+        Returns:
+            Albums keyed by `(albumartist, title)`, sorted by album artist and
+                then title.
+
+        Raises:
+            ValueError: If the term is malformed.
         """
         ordering = """
             ORDER BY albumartist COLLATE NOCASE,
@@ -155,9 +291,21 @@ class Api:
         self, tracks_term: str | None = None, only_albumartists: bool = False
     ) -> dict[str, Artist]:
         """
-        Returns every artist mapped to their tracks.
-        Set only_albumartists to group by album artist instead of track artist.
-        Term filters through tracks.
+        Group tracks by artist.
+
+        Args:
+            tracks_term: A track query. Artists are built from the matching
+                tracks only.
+            only_albumartists: Group by the album artist tag instead of the
+                track artist. This keeps compilations and features from
+                creating an artist entry for every guest.
+
+        Returns:
+            Artists keyed by name, sorted by name. Tracks with a blank artist
+                are left out.
+
+        Raises:
+            ValueError: If the term is malformed.
         """
         column = "albumartist" if only_albumartists else "artist"
         ordering = f"""
@@ -188,8 +336,19 @@ class Api:
 
     def get_playlists(self, playlists_term: str | None = None) -> dict[int, Playlist]:
         """
-        Returns a dictionary with playlist id mapped to each playlist object.
-        Term filters through tracks.
+        Find playlists, along with their tracks in order.
+
+        Args:
+            playlists_term: A playlist query such as `"title=Gym"` or
+                `"id=3"`. Playlist queries search `id`, `title` and
+                `description`, not track columns. Leave it out to get every
+                playlist.
+
+        Returns:
+            Matching playlists keyed by id, sorted by id.
+
+        Raises:
+            ValueError: If the term is malformed.
         """
         playlists: dict[int, Playlist] = {}
         ordering = " ORDER BY id, title COLLATE NOCASE"
@@ -213,9 +372,20 @@ class Api:
 
     def favorite_tracks(self, tracks_term: str) -> dict[int, Track]:
         """
-        Toggles the favorite status of track(s), returns them
-        as a dict with tracks mapped to their ids.
-        Term filters through tracks.
+        Flip the favorite flag on matching tracks.
+
+        This toggles each track independently, so if the term matches a mix of
+        favorited and unfavorited tracks, each one ends up the opposite of how
+        it started.
+
+        Args:
+            tracks_term: A track query, such as `"id=42"`.
+
+        Returns:
+            The changed tracks, keyed by id, with their new favorite status.
+
+        Raises:
+            ValueError: If the term is malformed.
         """
         where, values = self._build_sql_where(tracks_term, "tracks")
         with self.db.write() as conn:
@@ -232,7 +402,17 @@ class Api:
         self, tracks_term: str, amount: int
     ) -> dict[int, Track]:
         """
-        Increments track(s) playcount
+        Add to the play count of matching tracks.
+
+        Args:
+            tracks_term: A track query, such as `"id=42"`.
+            amount: How much to add. A negative number subtracts.
+
+        Returns:
+            The changed tracks, keyed by id, with their new play counts.
+
+        Raises:
+            ValueError: If the term is malformed.
         """
         where, values = self._build_sql_where(tracks_term, "tracks")
         with self.db.write() as conn:
@@ -244,10 +424,23 @@ class Api:
 
     def remove_tracks(self, tracks_term: str) -> dict[int, tuple[Track, bool]]:
         """
-        Removes matching track(s) from the database. Leaves the files on disk.
-        Returns {track_id: (track, deleted)} where `deleted` is True if the row
-        was removed. Note: a subsequent scan of the source folder will re-add
-        any files still present on disk.
+        Remove matching tracks from the library.
+
+        The tracks are also taken out of every playlist, and those playlists
+        are renumbered so there are no gaps. The MP3 files stay on disk, so a
+        later `scan_source_folder` adds them back unless you delete the files
+        too.
+
+        Args:
+            tracks_term: A track query, such as `"id=42"`.
+
+        Returns:
+            A dict mapping each matched track's id to `(track, deleted)`, where
+                `deleted` is True if the row was removed. Empty if nothing
+                matched.
+
+        Raises:
+            ValueError: If the term is malformed.
         """
 
         tracks = self.get_tracks(tracks_term)
@@ -281,8 +474,18 @@ class Api:
 
     def create_playlist(self, title: str, description: str = "") -> Playlist:
         """
-        Creates a new playlist. If one is already found with the same name,
-        it returns the playlists contents.
+        Create an empty playlist.
+
+        Playlist titles are unique. If a playlist with this title already
+        exists, it is returned unchanged and `description` is ignored, so it's
+        safe to call this repeatedly.
+
+        Args:
+            title: The playlist's name.
+            description: An optional description.
+
+        Returns:
+            The new playlist, or the existing one with that title.
         """
         with self.db.write() as conn:
             playlist_row = conn.execute(
@@ -311,6 +514,32 @@ class Api:
     def append_playlists(
         self, playlists_term: str, tracks_term: str
     ) -> dict[int, Playlist]:
+        """
+        Add tracks to the end of matching playlists.
+
+        Tracks are added in the library's default order (artist, album, disc,
+        track). A track that is already in a playlist is skipped, so a
+        playlist never contains the same track twice.
+
+        For example:
+
+        ```python
+        gym = api.create_playlist("Gym")
+        gym = api.append_playlists(f"id={gym.id}", "genre:metal")[gym.id]
+        print(len(gym.tracks))
+        ```
+
+        Args:
+            playlists_term: A playlist query, such as `"id=3"`.
+            tracks_term: A track query for the tracks to add.
+
+        Returns:
+            The matching playlists, keyed by id, with their updated tracks.
+
+        Raises:
+            ValueError: If either term is malformed.
+
+        """
         pids: list[int] = list(self.get_playlists(playlists_term).keys())
         tids: list[int] = list(self.get_tracks(tracks_term).keys())
         with self.db.write() as conn:
@@ -339,8 +568,20 @@ class Api:
         self, playlists_term: str, tracks_term: str
     ) -> dict[int, Playlist]:
         """
-        Removes tracks from a matching playlist(s), shifting remaining
-        tracks back to correct order after.
+        Take tracks out of matching playlists.
+
+        The remaining tracks move up to close the gap. The tracks themselves
+        stay in your library.
+
+        Args:
+            playlists_term: A playlist query, such as `"id=3"`.
+            tracks_term: A track query for the tracks to remove.
+
+        Returns:
+            The matching playlists, keyed by id, with their updated tracks.
+
+        Raises:
+            ValueError: If either term is malformed.
         """
         pids = list(self.get_playlists(playlists_term).keys())
         tids = list(self.get_tracks(tracks_term).keys())
@@ -363,9 +604,23 @@ class Api:
         self, playlists_term: str, tracks_term: str, position: int
     ) -> dict[int, Playlist]:
         """
-        Inserts tracks into matching playlist(s) starting at `position`,
-        shifting existing tracks down to make room. Tracks already in a
-        playlist are skipped.
+        Insert tracks at a specific spot in matching playlists.
+
+        Existing tracks at and after `position` move down to make room. Tracks
+        already in a playlist are skipped.
+
+        Args:
+            playlists_term: A playlist query, such as `"id=3"`.
+            tracks_term: A track query for the tracks to insert.
+            position: Where to insert, counting from 0. 0 puts the tracks at
+                the top. Values past the end are treated as the end, and
+                negative values as 0.
+
+        Returns:
+            The matching playlists, keyed by id, with their updated tracks.
+
+        Raises:
+            ValueError: If either term is malformed.
         """
         pids: list[int] = list(self.get_playlists(playlists_term).keys())
         tids: list[int] = list(self.get_tracks(tracks_term).keys())
@@ -416,7 +671,20 @@ class Api:
 
     def delete_playlists(self, playlists_term: str) -> dict[int, tuple[Playlist, bool]]:
         """
-        Delete playlist(s), returns a dict of the playlists id and its deletion status.
+        Delete matching playlists.
+
+        Only the playlists are deleted. Their tracks stay in your library.
+
+        Args:
+            playlists_term: A playlist query, such as `"id=3"`.
+
+        Returns:
+            A dict mapping each matched playlist's id to `(playlist, deleted)`,
+                where `playlist` is how it looked before deletion and `deleted`
+                is True if it was removed.
+
+        Raises:
+            ValueError: If the term is malformed.
         """
         status: dict[int, tuple[Playlist, bool]] = {}
         playlists: dict[int, Playlist] = self.get_playlists(playlists_term)

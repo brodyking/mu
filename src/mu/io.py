@@ -1,10 +1,15 @@
-"""
- _   _
-| | | | mu
-| |_| | (c) 2026 all rights reserved
-| ._,_| https://github.com/brodyking/mu
-|_|
+#  _   _
+# | | | | mu
+# | |_| | (c) 2026 all rights reserved
+# | ._,_| https://github.com/brodyking/mu
+# |_|
 
+"""
+Terminal output helpers for the `mu` command line tool.
+
+This module formats tracks, playlists and status lines for the terminal. It is
+not part of the library API. If you're writing your own client, use
+`mu.api.Api` and format the results yourself.
 """
 
 import typer
@@ -13,6 +18,8 @@ from mu.models import Album, Artist, Playlist, Track
 
 
 class Color:
+    """Wrap text in ANSI escape codes to color it in the terminal."""
+
     # Standard Colors (Lower Intensity)
     @staticmethod
     def red(s):

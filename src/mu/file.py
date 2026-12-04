@@ -1,10 +1,15 @@
-"""
- _   _
-| | | | mu
-| |_| | (c) 2026 all rights reserved
-| ._,_| https://github.com/brodyking/mu
-|_|
+#  _   _
+# | | | | mu
+# | |_| | (c) 2026 all rights reserved
+# | ._,_| https://github.com/brodyking/mu
+# |_|
 
+"""
+Reading MP3 files and copying them into the library.
+
+These functions work on files only and never touch the database.
+`mu.api.Api` calls them during imports and scans. They are public in case you
+want to read tags without adding a file to your library.
 """
 
 import hashlib
@@ -39,9 +44,22 @@ def read_metadata(
     albumart_path: Path | None,
 ) -> dict:
     """
-    Reads tags, duration, and album art for an MP3.
-    Art is deduplicated by content hash; the returned value is a
-    bare filename relative to albumart_path.
+    Read an MP3's tags, duration and cover art.
+
+    Args:
+        file_path: The MP3 to read.
+        albumart_path: Where to save embedded cover art. Each image is saved
+            once, named after a hash of its contents, so albums that share art
+            share a file. Pass `None` to skip the art.
+
+    Returns:
+        A dict with the keys `title`, `artist`, `album`, `albumartist`,
+            `date`, `genre`, `time`, `tracknumber`, `discnumber`, `filepath`,
+            `filename` and `albumart`. Missing tags are `None`. `albumart` is
+            the saved image's file name, not a full path.
+
+    Raises:
+        ValueError: If the file isn't a readable MP3.
     """
     try:
         audio = MP3(file_path)
@@ -69,7 +87,20 @@ def read_metadata(
 
 
 def extract_album_art(tags, albumart_path: Path) -> str | None:
-    """Saves embedded art as <sha256>.<ext>. Returns the filename, or None."""
+    """
+    Save an MP3's embedded cover art.
+
+    If a file embeds several images, the front cover is preferred. The image
+    is saved as `<sha256>.<ext>`, and isn't written again if that file already
+    exists.
+
+    Args:
+        tags: The file's ID3 tags, from `mutagen`. May be `None`.
+        albumart_path: The folder to save the image in.
+
+    Returns:
+        The saved image's file name, or `None` if there was no art.
+    """
     if tags is None:
         return None
 
@@ -87,7 +118,16 @@ def extract_album_art(tags, albumart_path: Path) -> str | None:
 
 
 def format_duration(seconds: int | None) -> str:
-    """3:42 for display. Handles hour-long files."""
+    """
+    Format a duration for display.
+
+    Args:
+        seconds: The duration in seconds. `None` counts as 0.
+
+    Returns:
+        `"m:ss"`, or `"h:mm:ss"` for an hour or more. For example, 222
+            becomes `"3:42"`.
+    """
     seconds = int(seconds or 0)
     hours, rem = divmod(seconds, 3600)
     mins, secs = divmod(rem, 60)
@@ -140,10 +180,27 @@ def copy_file_to_source(
     src: Path, source_path: Path, albumart_path: Path, meta: dict | None = None
 ) -> dict:
     """
-    Copies the file into source_path organised as artist/album/, and returns
-    its metadata with filepath/filename pointing at the copy.
-    Pass `meta` if you've already called read_metadata on src, so the file
-    isn't read twice; otherwise it is read here.
+    Copy an MP3 into the library's source folder.
+
+    The copy goes in `source_path/Artist/Album/`, using "Unknown Artist" or
+    "Unknown Album" for missing tags and replacing characters that aren't
+    allowed in folder names. An existing file is never overwritten: a second
+    `song.mp3` becomes `song (1).mp3`. This only copies the file. It doesn't
+    add it to the database.
+
+    Args:
+        src: The MP3 to copy.
+        source_path: The library's source folder.
+        albumart_path: Where to save cover art, if the file has to be read.
+        meta: The result of `read_metadata` for `src`, if you already have it,
+            so the file isn't read twice. It is not modified.
+
+    Returns:
+        The file's metadata, with `filepath` and `filename` pointing at the
+            copy.
+
+    Raises:
+        ValueError: If the file isn't a readable MP3.
     """
     if meta is None:
         meta = read_metadata(src, albumart_path)  # the ONE read

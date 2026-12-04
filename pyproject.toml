@@ -3,6 +3,7 @@ name = "mu"
 version = "0.2.0"
 requires-python = ">=3.12.13"
 description = "your personal music library"
+readme = "README.md"
 dependencies = [
   "mutagen",
   "textual",
@@ -44,4 +45,5 @@ dev = [
   "pytest",
   "ruff",
   "basedpyright",
+  "pydoc-markdown",
 ]

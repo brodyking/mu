@@ -1,10 +1,15 @@
-"""
- _   _
-| | | | mu
-| |_| | (c) 2026 all rights reserved
-| ._,_| https://github.com/brodyking/mu
-|_|
+#  _   _
+# | | | | mu
+# | |_| | (c) 2026 all rights reserved
+# | ._,_| https://github.com/brodyking/mu
+# |_|
 
+"""
+Import an iTunes or Apple Music library into µ.
+
+In iTunes, or in Music on macOS, choose *File > Library > Export Library…* to
+save a `Library.xml` file, then hand it to `ITunesImport`. The `mu itunes`
+command does the same thing from the terminal.
 """
 
 import xml.etree.ElementTree as ET
@@ -35,21 +40,45 @@ _SYSTEM_PLAYLIST_NAMES = {
 
 class ITunesImport:
     """
-    Imports tracks and playlists from an iTunes / Music `Library.xml` into mu.
+    Imports tracks and playlists from an iTunes or Music `Library.xml`.
 
-    Usage:
-        for record in ITunesImport(api, "Library.xml").run():
-            ...  # record is a progress dict; let the CLI print it
+    Each MP3 in the export is copied into your library, along with its play
+    count, date added and loved status. Then your playlists are recreated in
+    the same order. Tracks that aren't MP3s, aren't on this computer, or
+    can't be found are skipped, and any playlist entries for them are dropped.
+    System playlists like *Music* and *Downloaded* aren't imported.
 
-    Tracks are imported first (which populates the iTunes-id -> mu-id map),
-    then playlists, so playlist membership can be resolved.
+    Run an import once per library. Running it again copies the files again
+    and adds them as new tracks.
 
-    Writes are batched: track upserts commit once per `batch_size`, and each
-    playlist's membership is written in a single transaction — one fsync per
-    batch/playlist instead of one per track.
+    For example:
+
+    ```python
+    from mu.api import Api
+    from mu.itunesimport import ITunesImport
+
+    importer = ITunesImport(Api(), "/Users/me/Desktop/Library.xml")
+    for record in importer.run():
+        if not record["ok"]:
+            print(f"{record['name']}: {record['error']}")
+    ```
     """
 
     def __init__(self, api: Api, filepath: Path | str) -> None:
+        """
+        Read an exported library file.
+
+        The whole file is parsed here, but nothing is imported until you
+        iterate over `run`.
+
+        Args:
+            api: The library to import into.
+            filepath: The exported `Library.xml`.
+
+        Raises:
+            FileNotFoundError: If the file doesn't exist.
+            xml.etree.ElementTree.ParseError: If the file isn't valid XML.
+        """
         self.api = api
         self.filepath = Path(filepath)
         self.ids: dict[int, int] = {}  # iTunes "Track ID" -> mu track id
@@ -106,10 +135,16 @@ class ITunesImport:
 
     def import_tracks(self, batch_size: int = 100) -> Iterator[dict]:
         """
-        Copy + upsert every importable track, yielding one record each.
+        Import the library's tracks.
 
-        File I/O (copy + metadata read) happens outside any transaction; the
-        DB writes for a whole batch are committed together.
+        Call `run` instead unless you only want tracks. Playlists can only be
+        imported after the tracks in them.
+
+        Args:
+            batch_size: How many tracks to commit per database transaction.
+
+        Yields:
+            One progress record per track. See `run` for the keys.
         """
         tracks: dict = self.library.get("Tracks", {})
         total = len(tracks)
@@ -208,7 +243,15 @@ class ITunesImport:
     # ------------------------------------------------------------------ #
 
     def import_playlists(self) -> Iterator[dict]:
-        """Recreate user playlists (order preserved), yielding one record each."""
+        """
+        Recreate the library's playlists, keeping their track order.
+
+        Only tracks that were imported by `import_tracks` during this run end
+        up in the playlists.
+
+        Yields:
+            One progress record per playlist. See `run` for the keys.
+        """
         playlists = [p for p in self.library.get("Playlists", []) if self._wanted(p)]
         total = len(playlists)
         for count, itunes_pl in enumerate(playlists, 1):
@@ -270,7 +313,28 @@ class ITunesImport:
     # ------------------------------------------------------------------ #
 
     def run(self, batch_size: int = 100) -> Iterator[dict]:
-        """Import tracks (builds the id map), then playlists."""
+        """
+        Import everything: tracks first, then playlists.
+
+        Nothing happens until you iterate over the result.
+
+        Args:
+            batch_size: How many tracks to commit per database transaction.
+
+        Yields:
+            One progress record per track and then per playlist, with these
+                keys:
+
+                - `kind` (str): `"track"` or `"playlist"`.
+                - `ok` (bool): False if this item failed.
+                - `count` (int): this item's position, starting at 1.
+                - `total` (int): the number of tracks or playlists.
+                - `name` (str): the item's name in iTunes.
+                - `error` (str | None): what went wrong, if `ok` is False.
+                - `track` (mu.models.Track | None): the imported track.
+                - `playlist` (mu.models.Playlist | None): the imported
+                  playlist.
+        """
         yield from self.import_tracks(batch_size)
         yield from self.import_playlists()
 

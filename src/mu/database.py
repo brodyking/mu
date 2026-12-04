@@ -1,10 +1,25 @@
-"""
- _   _
-| | | | mu
-| |_| | (c) 2026 all rights reserved
-| ._,_| https://github.com/brodyking/mu
-|_|
+#  _   _
+# | | | | mu
+# | |_| | (c) 2026 all rights reserved
+# | ._,_| https://github.com/brodyking/mu
+# |_|
 
+"""
+The SQLite layer underneath `mu.api.Api`.
+
+`Database` owns the connection, creates the tables the first time a library is
+opened, and checks the schema version on every open. Most code never needs it
+directly: reach it through `mu.api.Api.db` when you want raw SQL access, such
+as for a one-off report.
+
+The library uses three tables:
+
+- `tracks` has one row per MP3, with its tags, play count and favorite flag.
+- `playlists` has one row per playlist.
+- `playlist_tracks` links the two and stores each track's position.
+
+Connections use WAL mode with a 5 second busy timeout, so a running `mutui` or
+`muweb` and a separate script can use the same library at the same time.
 """
 
 import sqlite3
@@ -14,7 +29,26 @@ from pathlib import Path
 
 
 class Database:
+    """
+    A connection to one library's SQLite database.
+
+    `Database` is thread safe. A single connection is shared between threads
+    and guarded by a lock, which is what lets `mutui` play audio on one
+    thread while the interface queries on another.
+
+    Use it as a context manager to close the connection when you're done:
+
+    ```python
+    with Database() as db:
+        rows = db.query("SELECT COUNT(*) FROM tracks")
+    ```
+    """
+
     SCHEMA = 2
+    """The database layout version this code expects. It is stored in SQLite's
+    `user_version`, and opening a library with a different version raises
+    `ValueError`."""
+
     SEARCHABLE: dict[str, set[str]] = {
         "playlists": {"id", "title", "description"},
         "tracks": {
@@ -36,7 +70,13 @@ class Database:
             "albumart",
         },
     }
+    """The columns that query terms may use, per table. A term that names any
+    other column is rejected, which also keeps column names in generated SQL
+    safe."""
+
     NUMERIC_SORT_COLS = {"id", "favorite", "plays", "tracknumber", "discnumber"}
+    """Track columns that sort as numbers instead of text, so 10 comes after
+    9."""
 
     DEFAULT_TRACK_ORDER = """
         ORDER BY artist COLLATE NOCASE,
@@ -44,6 +84,8 @@ class Database:
                 CAST(discnumber AS INTEGER),
                 CAST(tracknumber AS INTEGER)
     """
+    """The `ORDER BY` clause used when no sort is requested: artist, album,
+    disc, then track number."""
 
     def __init__(
         self,
@@ -52,23 +94,36 @@ class Database:
         albumart_path: Path | None = None,
     ) -> None:
         """
-        Creates a new database connection. If paths are left as none,
-        they are set to the default location at ~/Music/mu/
+        Open a library's database, creating the folders and tables if needed.
+
+        Args:
+            db_path: The SQLite database file. Defaults to `~/Music/mu/mu.db`.
+            source_path: The folder that holds the MP3s. Defaults to
+                `~/Music/mu/source/`.
+            albumart_path: The folder that holds cover art. Defaults to
+                `~/Music/mu/albumart/`.
+
+        Raises:
+            ValueError: If the database has a different `SCHEMA` version.
+            RuntimeError: If the system's SQLite is older than 3.35.
         """
 
         self.db_path = (
             Path(Path.home() / "Music" / "mu" / "mu.db") if db_path is None else db_path
         )
+        """The SQLite database file."""
         self.source_path = (
             Path(Path.home() / "Music" / "mu" / "source")
             if source_path is None
             else source_path
         )
+        """The folder that holds the library's MP3 files."""
         self.albumart_path = (
             Path(Path.home() / "Music" / "mu" / "albumart")
             if albumart_path is None
             else albumart_path
         )
+        """The folder that holds extracted cover art."""
 
         self.source_path.mkdir(parents=True, exist_ok=True)
         self.albumart_path.mkdir(parents=True, exist_ok=True)
@@ -79,6 +134,8 @@ class Database:
         self.connection = sqlite3.connect(
             str(self.db_path), check_same_thread=False, isolation_level=None
         )
+        """The shared SQLite connection. Prefer `query` and `write`, which
+        take the lock for you."""
         self.connection.row_factory = sqlite3.Row
         self.connection.execute("PRAGMA journal_mode = WAL")
         self.connection.execute("PRAGMA foreign_keys = ON")
@@ -94,7 +151,23 @@ class Database:
     @contextmanager
     def write(self):
         """
-        Yields a connection
+        Run writes in a single transaction.
+
+        Everything inside the `with` block is committed together when it ends,
+        or rolled back if it raises. Calls can be nested: an inner `write()`
+        joins the outer transaction instead of starting a new one. The lock is
+        held for the whole block, so keep slow work like file I/O outside it.
+
+        For example:
+
+        ```python
+        with db.write() as conn:
+            conn.execute("UPDATE tracks SET plays = 0")
+        ```
+
+        Yields:
+            The `sqlite3.Connection` to run statements on.
+
         """
         with self._lock:
             if self.connection.in_transaction:
@@ -112,12 +185,22 @@ class Database:
 
     def query(self, sql: str, params: tuple = ()) -> list:
         """
-        Queries the database, returns rows.
+        Run a read-only query.
+
+        Args:
+            sql: The SQL statement. Use `?` placeholders for values instead of
+                formatting them into the string.
+            params: The values for the placeholders.
+
+        Returns:
+            Every result row as a `sqlite3.Row`, which you can index by column
+                name or position.
         """
         with self._lock:
             return self.connection.execute(sql, params).fetchall()
 
     def close(self) -> None:
+        """Close the connection. The object can't be used afterwards."""
         with self._lock:
             self.connection.close()
 

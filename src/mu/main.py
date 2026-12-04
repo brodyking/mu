@@ -1,10 +1,15 @@
-"""
- _   _
-| | | | mu
-| |_| | (c) 2026 all rights reserved
-| ._,_| https://github.com/brodyking/mu
-|_|
+#  _   _
+# | | | | mu
+# | |_| | (c) 2026 all rights reserved
+# | ._,_| https://github.com/brodyking/mu
+# |_|
 
+"""
+The `mu` command line tool.
+
+Each function here is a Typer command and a thin wrapper around a
+`mu.api.Api` method. Run `mu --help` to see the commands, or read the README
+for examples. If you're writing Python, call `mu.api.Api` directly instead.
 """
 
 from importlib.metadata import version
