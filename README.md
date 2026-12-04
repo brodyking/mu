@@ -82,6 +82,9 @@ mµweb is a self hosted music player that runs in the browser. It is cross platf
 
 ## Installation
 
+> [!WARNING]
+> Artificial Intelligence has been used on this codebase as means to ensure bugs are found and to write more difficult logic. All generated code is reviewed before being merged.
+
 µ is supported on MacOS, Linux, and Windows.
 
 mutui is only supported on Macos and Linux. While mutui might work on windows, bugs are expected.
