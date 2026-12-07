@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import unquote, urlparse
 
 from mu.api import Api
-from mu.file import copy_file_to_source
+from mu.file import copy_file_to_source, read_metadata
 from mu.models import Playlist
 
 # iTunes / Music generates these automatically; they are not user playlists.
@@ -116,6 +116,13 @@ class ITunesImport:
         # each entry: (record, itunes_track, meta|None)
         batch: list[tuple[dict, dict, dict | None]] = []
 
+        # Existing library, keyed like Api._ingest: (title, artist, album) -> mu id.
+        rows = self.api.db.query(
+            "SELECT id, filepath, filename, title, artist, album FROM tracks"
+        )
+        self.key_to_id: dict[tuple, int] = {self.api._dup_key(r): r["id"] for r in rows}
+        self.seen: set[tuple] = set(self.key_to_id)
+
         def flush() -> list[dict]:
             if not batch:
                 return []
@@ -126,11 +133,18 @@ class ITunesImport:
                             continue  # file failed to read; stays a failure record
                         self._write_track(conn, record, itr, meta)
             except Exception as exc:
-                for record, _, meta in batch:
+                for record, itr, meta in batch:
                     if meta is not None:
                         record["ok"] = False
                         record["error"] = f"write failed: {exc}"
                         record["track"] = None
+                        # Nothing was saved: forget it, so a later copy imports
+                        # normally and no stale id reaches a playlist.
+                        self.ids.pop(itr["Track ID"], None)
+                        if "_dup_key" not in meta:
+                            key = self.api._dup_key(meta)
+                            self.seen.discard(key)
+                            self.key_to_id.pop(key, None)
             records = [rec for rec, _, _ in batch]
             batch.clear()
             return records
@@ -162,15 +176,31 @@ class ITunesImport:
         if not src.exists():
             raise FileNotFoundError(f"missing file: {src}")
 
-        # One metadata read + copy into the source tree. Raises ValueError on a
-        # non-MP3 or unreadable file (mu is MP3-only).
-        return copy_file_to_source(
-            src, self.api.db.source_path, self.api.db.albumart_path
+        meta = read_metadata(src, self.api.db.albumart_path)
+        key = self.api._dup_key(meta)
+        if key in self.seen:
+            # Duplicate: don't copy the file, just point at the existing track.
+            return {"_dup_key": key}
+        meta = copy_file_to_source(
+            src, self.api.db.source_path, self.api.db.albumart_path, meta=meta
         )
+        self.seen.add(key)
+        return meta
 
     def _write_track(self, conn, record: dict, itunes_track: dict, meta: dict) -> None:
         """Upsert one track and apply the iTunes-only fields, on `conn`."""
-        track = self.api._upsert_track(conn, meta)
+        dup_key = meta.get("_dup_key")
+        if dup_key is not None:
+            tid = self.key_to_id.get(dup_key)
+            if tid is None:  # safety net; flush() normally prevents this
+                record["ok"] = False
+                record["error"] = "duplicate of a track that failed to import"
+                return
+            track = self.api.get_tracks(f"id={tid}")[tid]
+            record["skipped"] = True
+        else:
+            track = self.api._upsert_track(conn, meta)
+            self.key_to_id[self.api._dup_key(meta)] = track.id
 
         dateadded = itunes_track.get("Date Added")
         plays = itunes_track.get("Play Count")
