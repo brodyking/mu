@@ -7,7 +7,7 @@
 
 """
 
-from typing import Annotated, Optional
+from typing import Annotated
 
 import typer
 import uvicorn
@@ -25,7 +25,7 @@ parser = typer.Typer(
 @parser.command()
 def start(
     password: Annotated[
-        Optional[str],
+        str | None,
         typer.Option(
             "--password",
             "-p",

@@ -7,7 +7,6 @@
 
 """
 
-import os
 import secrets
 import subprocess
 from pathlib import Path

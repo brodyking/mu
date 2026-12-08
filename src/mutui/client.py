@@ -7,14 +7,14 @@
 
 """
 
-from pathlib import Path
 import tomllib
+from pathlib import Path
 
 from textual import on
 from textual.app import App, ComposeResult
 from textual.containers import Horizontal, Vertical
 from textual.theme import Theme
-from textual.widgets import TabPane, TabbedContent
+from textual.widgets import TabbedContent, TabPane
 
 from mu.api import Api
 from mutui.player import Player
