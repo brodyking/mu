@@ -12,6 +12,7 @@ dependencies = [
   "typer",
   "fastapi",
   "uvicorn",
+  "tomlkit"
 ]
 
 [build-system]

@@ -7,14 +7,14 @@
 
 """
 
-from pathlib import Path
 import tomllib
+from pathlib import Path
 
 from textual import on
 from textual.app import App, ComposeResult
 from textual.containers import Horizontal, Vertical
 from textual.theme import Theme
-from textual.widgets import TabPane, TabbedContent
+from textual.widgets import TabbedContent, TabPane
 
 from mu.api import Api
 from mutui.player import Player
@@ -82,7 +82,7 @@ class Client(App):
         config_path = Path(Path.home() / ".config" / "mutui")
         config_path.mkdir(parents=True, exist_ok=True)
         file_path = config_path / "config.toml"
-        file_path.touch()
+        file_path.touch(exist_ok=True)
         with file_path.open("r", encoding="utf-8") as f:
             return tomllib.loads(f.read())
 
