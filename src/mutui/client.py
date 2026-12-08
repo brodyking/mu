@@ -82,7 +82,7 @@ class Client(App):
         config_path = Path(Path.home() / ".config" / "mutui")
         config_path.mkdir(parents=True, exist_ok=True)
         file_path = config_path / "config.toml"
-        file_path.touch()
+        file_path.touch(exist_ok=True)
         with file_path.open("r", encoding="utf-8") as f:
             return tomllib.loads(f.read())
 

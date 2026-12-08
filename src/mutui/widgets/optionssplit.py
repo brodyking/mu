@@ -132,16 +132,15 @@ class ThemeOptionsDataTable(VimDataTable):
 
         # Change config file.
         # TODO: Make standard function in app if more configuration changes are possible
-        with open(
-            Path.home() / ".config" / "mutui" / "config.toml", encoding="utf-8"
-        ) as f:
+        config_file = Path.home() / ".config" / "mutui" / "config.toml"
+        with open(config_file, encoding="utf-8") as f:
             data = tomlkit.load(f)
 
         # 2. Modify values just like a normal dictionary
         data["theme"] = theme
 
         # 3. Write back to the file
-        with open("config.toml", "w", encoding="utf-8") as f:
+        with open(config_file, "w", encoding="utf-8") as f:
             tomlkit.dump(data, f)
 
 
