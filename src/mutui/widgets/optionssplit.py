@@ -1,3 +1,6 @@
+from pathlib import Path
+
+import tomlkit
 from textual import on
 from textual.containers import Horizontal
 from textual.coordinate import Coordinate
@@ -122,7 +125,24 @@ class ThemeOptionsDataTable(VimDataTable):
 
     @on(VimDataTable.RowSelected)
     def change_theme(self, event: VimDataTable.RowSelected) -> None:
-        self.app.theme = self.get_cell_at(Coordinate(self.cursor_row, 0))
+
+        # Change the current theme
+        theme = self.get_cell_at(Coordinate(self.cursor_row, 0))
+        self.app.theme = theme
+
+        # Change config file.
+        # TODO: Make standard function in app if more configuration changes are possible
+        with open(
+            Path.home() / ".config" / "mutui" / "config.toml", encoding="utf-8"
+        ) as f:
+            data = tomlkit.load(f)
+
+        # 2. Modify values just like a normal dictionary
+        data["theme"] = theme
+
+        # 3. Write back to the file
+        with open("config.toml", "w", encoding="utf-8") as f:
+            tomlkit.dump(data, f)
 
 
 class OptionsSplit(Static):
