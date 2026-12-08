@@ -404,7 +404,8 @@ In both the `Playlist` and `Queue` , you can remove tracks with the `d` key.
 
 ### Configuration files with mµtui
 
-You can change the default theme by adding it to the config file located at `~/.config/mutui/config.toml`
+You can change the default theme by adding it to the config file located at `~/.config/mutui/config.toml`.
+You can also change it by using the options menu.
 
 ```toml
 theme = "tokyonight-moon"
